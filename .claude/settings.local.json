@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Start-Process powershell -Verb RunAs -ArgumentList \"-Command Add-MpPreference -ExclusionPath 'C:\\\\dev\\\\TriggerShit\\\\x64\\\\'\")",
+      "Bash(msbuild external-cheat-base/external-cheat-base.vcxproj /p:Configuration=Release /p:Platform=x64 /v:minimal /nologo)"
+    ]
+  }
+}

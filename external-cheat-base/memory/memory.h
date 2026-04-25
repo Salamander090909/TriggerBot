@@ -15,7 +15,7 @@ namespace memory
 
 	template <typename T> T Read(uintptr_t address)
 	{
-		T ret;
+		T ret{};
 		ReadProcessMemory(gHandle, (LPCVOID)address, &ret, sizeof(T), nullptr);
 		return ret;
 	}

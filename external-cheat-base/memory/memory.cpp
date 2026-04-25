@@ -15,7 +15,7 @@ uintptr_t memory::GetProcID(const wchar_t* process)
 		{
 			CloseHandle(handle);
 			pID = proc.th32ProcessID;
-			gHandle = OpenProcess(PROCESS_ALL_ACCESS, NULL, pID);
+			gHandle = OpenProcess(PROCESS_ALL_ACCESS, NULL, (DWORD)pID);
 			return proc.th32ProcessID;
 		}
 	} while (Process32Next(handle, &proc));
@@ -27,7 +27,7 @@ uintptr_t memory::GetProcID(const wchar_t* process)
 uintptr_t memory::GetModuleBaseAddress(uintptr_t procID, const wchar_t* module)
 {
 	HANDLE handle;
-	handle = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, procID);
+	handle = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, (DWORD)procID);
 
 	MODULEENTRY32 mod;
 	mod.dwSize = sizeof(MODULEENTRY32);
