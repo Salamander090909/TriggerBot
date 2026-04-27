@@ -1,12 +1,28 @@
 #include "cheats/triggerbot.h"
+#include "renderer/renderer.h"
 #include <cstdio>
 #include <cstring>
+#include <cmath>
+#include <string>
 
 static HANDLE hConsole = nullptr;
 
 static void SetColor(WORD attr)
 {
     SetConsoleTextAttribute(hConsole, attr);
+}
+
+// Builds an absolute path to a file living next to the running executable.
+// Used so the model path doesn't depend on the current working directory.
+static std::wstring PathNextToExe(const wchar_t* filename)
+{
+    wchar_t buf[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, buf, MAX_PATH);
+    std::wstring path(buf);
+    size_t cut = path.find_last_of(L"\\/");
+    if (cut != std::wstring::npos) path.resize(cut + 1);
+    path += filename;
+    return path;
 }
 
 static void PrintStatus()
@@ -19,7 +35,7 @@ static void PrintStatus()
     bool ready       = procFound && moduleFound;
 
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
-    printf("=== TriggerBot Debug ===\n\n");
+    printf("=== TriggerBot Debug ===                    \n\n");
 
     printf("CS2 process : ");
     if (procFound) { SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("FOUND    \n"); }
@@ -31,89 +47,102 @@ static void PrintStatus()
     else             { SetColor(FOREGROUND_RED   | FOREGROUND_INTENSITY); printf("NOT FOUND\n"); }
 
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-    printf("\nTriggerbot  : ");
+    printf("\nMode        : ");
+    if (triggerbot::yolo_enabled) { SetColor(FOREGROUND_BLUE | FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("YOLO (visual) \n"); }
+    else                          { SetColor(FOREGROUND_RED  | FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("MEMORY        \n"); }
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+    printf("Triggerbot  : ");
     if (ready) { SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("RUNNING  \n"); }
     else       { SetColor(FOREGROUND_RED   | FOREGROUND_INTENSITY); printf("WAITING  \n"); }
 
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
-    printf("\n--- Crosshair target ---\n");
+    printf("\n--- Local ---                              \n");
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-
-    printf("Entity index: ");
-    if (triggerbot::dbg_crosshair_index > 0) {
-        SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY);
-        printf("%d      \n", triggerbot::dbg_crosshair_index);
-    } else {
-        SetColor(FOREGROUND_RED | FOREGROUND_INTENSITY);
-        printf("none (aim at enemy)\n");
-    }
-
-    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-    printf("List entry  : ");
-    if (triggerbot::dbg_list_entry) {
-        SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY);
-        printf("0x%llX      \n", triggerbot::dbg_list_entry);
-    } else {
-        SetColor(FOREGROUND_RED | FOREGROUND_INTENSITY);
-        printf("NULL        \n");
-    }
-
-    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-    printf("Pawn index  : ");
-    if (triggerbot::dbg_pawn_index >= 0) {
-        SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY);
-        printf("%d      \n", triggerbot::dbg_pawn_index);
-    } else {
-        SetColor(FOREGROUND_RED | FOREGROUND_INTENSITY);
-        printf("--      \n");
-    }
-
-    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-    printf("Entity ptr  : ");
-    if (triggerbot::dbg_entity_ptr) {
-        SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY);
-        printf("0x%llX      \n", triggerbot::dbg_entity_ptr);
-    } else {
-        SetColor(FOREGROUND_RED | FOREGROUND_INTENSITY);
-        printf("NULL        \n");
-    }
-
-    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-    printf("Local team  : %d      \n", triggerbot::dbg_local_team);
-    printf("Enemy team  : ");
-    if (triggerbot::dbg_enemy_health >= 0) {
-        printf("%d      \n", triggerbot::dbg_enemy_team);
-        printf("Enemy HP    : ");
-        if (triggerbot::dbg_enemy_health > 0) { SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); }
-        else                                   { SetColor(FOREGROUND_RED   | FOREGROUND_INTENSITY); }
-        printf("%d      \n", triggerbot::dbg_enemy_health);
-        SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-        printf("Life state  : ");
-        if (triggerbot::dbg_life_state == 0) { SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("ALIVE (%d)      \n", triggerbot::dbg_life_state); }
-        else                                 { SetColor(FOREGROUND_RED   | FOREGROUND_INTENSITY); printf("DEAD  (%d)      \n", triggerbot::dbg_life_state); }
-    } else {
-        printf("--      \n");
-        printf("Enemy HP    : --      \n");
-        SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-        printf("Life state  : --      \n");
-    }
+    printf("Local team  : %d                              \n", triggerbot::dbg_local_team);
+    printf("Crosshair id: %d (engine hint)                \n", triggerbot::dbg_crosshair_index);
 
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
-    printf("\n--- Actions ---\n");
+    printf("\n--- Crosshair lookup ---                   \n");
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+    printf("Cross ptr   : ");
+    if (triggerbot::dbg_cross_ptr) printf("0x%llX                  \n", triggerbot::dbg_cross_ptr);
+    else                           printf("NULL                              \n");
+    printf("Cross team  : %d                              \n", triggerbot::dbg_cross_team);
+    printf("Cross hp    : %d                              \n", triggerbot::dbg_cross_hp);
+
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
+    printf("\n--- Controller scan ---                    \n");
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+    printf("Ctrls found : %d / 64                          \n", triggerbot::dbg_ctrl_found);
+    printf("Pawns found : %d                              \n", triggerbot::dbg_pawn_found);
+    printf("Enemies seen: %d                              \n", triggerbot::dbg_enemies_seen);
+
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
+    printf("\n--- YOLO ---                               \n");
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+    printf("Model       : ");
+    if (triggerbot::dbg_yolo_ready) { SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("LOADED   \n"); }
+    else                            { SetColor(FOREGROUND_RED   | FOREGROUND_INTENSITY); printf("NOT LOADED\n"); }
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+    printf("Inference   : %.2f ms                         \n", triggerbot::dbg_yolo_inference_ms);
+    printf("Detections  : %d                              \n", triggerbot::dbg_yolo_detections);
+    printf("Best conf   : %.2f                            \n", triggerbot::dbg_yolo_best_conf);
+    printf("Best dist   : ");
+    if (triggerbot::dbg_yolo_best_dist_px >= 0.0f)
+        printf("%.0f px from crosshair          \n", triggerbot::dbg_yolo_best_dist_px);
+    else
+        printf("--                              \n");
+    printf("In crosshair: ");
+    if (triggerbot::dbg_yolo_in_crosshair) { SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("YES      \n"); }
+    else                                   { SetColor(FOREGROUND_RED   | FOREGROUND_INTENSITY); printf("no       \n"); }
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
+    printf("\n--- Memory mode target ---                 \n");
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+    printf("Best target : ");
+    if (triggerbot::dbg_target_pawn_idx >= 0) {
+        SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY);
+        printf("pawn %d (team %d, hp %d)            \n",
+               triggerbot::dbg_target_pawn_idx,
+               triggerbot::dbg_enemy_team,
+               triggerbot::dbg_enemy_health);
+    } else {
+        SetColor(FOREGROUND_RED | FOREGROUND_INTENSITY);
+        printf("none in aim                              \n");
+    }
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
+
+    printf("Aim cos     : ");
+    if (triggerbot::dbg_best_dot > -1.0f) {
+        float deg = acosf(triggerbot::dbg_best_dot) * 180.0f / 3.14159265f;
+        printf("%.4f (%.2f deg, dist %.0f)         \n",
+               triggerbot::dbg_best_dot, deg, triggerbot::dbg_best_distance);
+    } else {
+        printf("--                                       \n");
+    }
+
+    float deg_thr = acosf(triggerbot::aim_cos_threshold) * 180.0f / 3.14159265f;
+    printf("Threshold   : %.4f (%.2f deg)              \n",
+           triggerbot::aim_cos_threshold, deg_thr);
+
+    SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
+    printf("\n--- Actions ---                            \n");
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
     printf("Last shot   : ");
     if (triggerbot::dbg_fired) { SetColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); printf("FIRED  \n"); }
     else                       { SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE); printf("--     \n"); }
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
-    printf("Total shots : %d      \n", triggerbot::dbg_fire_count);
+    printf("Total shots : %d                              \n", triggerbot::dbg_fire_count);
 
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
-    printf("\nPress F9 to exit.\n");
+    printf("\nF2 = toggle YOLO/Memory mode               \n");
+    printf("F9 = exit                                  \n");
     SetColor(FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
 }
 
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
-    LPSTR lpCmdLine, int nCmdShow)
+int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
+    _In_ LPSTR lpCmdLine, _In_ int nCmdShow)
 {
     AllocConsole();
     freopen_s((FILE**)stdout, "CONOUT$", "w", stdout);
@@ -126,11 +155,32 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     triggerbot::procID    = memory::GetProcID(L"cs2.exe");
     triggerbot::module_base = memory::GetModuleBaseAddress(triggerbot::procID, L"client.dll");
 
+    // Try to load the YOLO model from the exe folder. Failure is non-fatal —
+    // the user can still run in memory mode; the YOLO toggle just won't do
+    // anything until the model is present.
+    std::wstring model_path = PathNextToExe(L"yolo11n.onnx");
+    triggerbot::init_yolo(model_path.c_str());
+
+    // Create the transparent D3D9 overlay window for YOLO bounding-box display.
+    // Non-fatal: if it fails we simply run without visual overlay.
+    HWND overlay_hwnd = window::InitWindow(hInstance);
+    if (overlay_hwnd)
+        renderer::init(overlay_hwnd);
+
     PrintStatus();
 
-    int ui_tick = 0;
+    int  ui_tick   = 0;
+    bool prev_f2   = false;
+
     while (!GetAsyncKeyState(VK_F9))
     {
+        // Edge-detect F2 so a single press flips the mode once instead of
+        // toggling every iteration the key is held.
+        bool f2 = (GetAsyncKeyState(VK_F2) & 0x8000) != 0;
+        if (f2 && !prev_f2)
+            triggerbot::yolo_enabled = !triggerbot::yolo_enabled;
+        prev_f2 = f2;
+
         if (!triggerbot::procID || !triggerbot::module_base)
         {
             triggerbot::procID      = memory::GetProcID(L"cs2.exe");
@@ -140,15 +190,27 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
             continue;
         }
 
-        triggerbot::execute();
+        if (triggerbot::yolo_enabled)
+            triggerbot::execute_yolo();
+        else
+            triggerbot::execute();
 
-        if (++ui_tick >= 10)  // oppdater UI hvert ~100ms
+        // Render overlay every tick (draws YOLO boxes in YOLO mode, nothing otherwise).
+        if (renderer::pDevice)
+            renderer::frame();
+
+        // YOLO inference is much slower than memory reads, so refresh the UI
+        // every tick in YOLO mode (otherwise stats lag) but only every 10
+        // ticks in memory mode (otherwise console flickers).
+        int ui_period = triggerbot::yolo_enabled ? 1 : 10;
+        if (++ui_tick >= ui_period)
         {
             PrintStatus();
             ui_tick = 0;
         }
     }
 
+    renderer::destroy();
     FreeConsole();
     return 0;
 }

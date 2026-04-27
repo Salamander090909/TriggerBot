@@ -33,6 +33,12 @@
     <ClInclude Include="cheats\triggerbot.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="yolo\yolo.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="capture\screen_capture.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="renderer\renderer.cpp">
@@ -45,6 +51,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="cheats\triggerbot.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="yolo\yolo.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="capture\screen_capture.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -2,7 +2,17 @@
   "permissions": {
     "allow": [
       "PowerShell(Start-Process powershell -Verb RunAs -ArgumentList \"-Command Add-MpPreference -ExclusionPath 'C:\\\\dev\\\\TriggerShit\\\\x64\\\\'\")",
-      "Bash(msbuild external-cheat-base/external-cheat-base.vcxproj /p:Configuration=Release /p:Platform=x64 /v:minimal /nologo)"
+      "Bash(msbuild external-cheat-base/external-cheat-base.vcxproj /p:Configuration=Release /p:Platform=x64 /v:minimal /nologo)",
+      "WebSearch",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:cs2.poggu.me)",
+      "Bash(awk -F: '{print NR, $0}')",
+      "Bash(awk '$2 <= 2914 && $2 >= 2800 {print}')",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:deepwiki.com)",
+      "Bash(where python *)",
+      "Bash(where python3 *)",
+      "Bash(where py *)"
     ]
   }
 }

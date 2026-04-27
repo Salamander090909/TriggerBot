@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "../cheats/triggerbot.h"
 
 HWND window::InitWindow(HINSTANCE hInstance)
 {
@@ -65,13 +66,21 @@ bool renderer::init(HWND hwnd)
 
 void renderer::frame()
 {
+	if (!pDevice) return;
+
 	handle_events();
 	pDevice->Clear(0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, NULL, 1.0f, 0);
 
 	pDevice->BeginScene();
 
-	// render here
-	renderer::draw::line(D3DXVECTOR2(0, 0), D3DXVECTOR2(1920, 1080), D3DCOLOR_XRGB(255, 0, 0));
+	for (const auto& b : triggerbot::dbg_yolo_screen_boxes)
+	{
+		// Red = box being shot at, green = other detections.
+		D3DCOLOR col = b.is_hit
+			? D3DCOLOR_XRGB(255, 50,  50)
+			: D3DCOLOR_XRGB(50,  255, 50);
+		renderer::draw::box(D3DXVECTOR2(b.x1, b.y1), D3DXVECTOR2(b.x2, b.y2), col);
+	}
 
 	pDevice->EndScene();
 	pDevice->Present(NULL, NULL, NULL, NULL);
