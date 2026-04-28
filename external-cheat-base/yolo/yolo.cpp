@@ -140,6 +140,7 @@ namespace yolo
             for (size_t j = i + 1; j < dets.size(); ++j)
             {
                 if (!keep[j]) continue;
+                if (dets[i].class_id != dets[j].class_id) continue;
                 if (IoU(dets[i], dets[j]) > iou_threshold)
                     keep[j] = false;
             }
@@ -177,13 +178,46 @@ namespace yolo
                                          in_names, &tensor, 1,
                                          out_names, 1);
 
+            if (outputs.empty())
+            {
+                last_error_ = "empty output";
+                return false;
+            }
+
             float* data = outputs[0].GetTensorMutableData<float>();
             auto info   = outputs[0].GetTensorTypeAndShapeInfo().GetShape();
-            // Expected [1, rows, cols] = [1, 4+nc, num_anchors]
-            int rows = static_cast<int>(info[1]);
-            int cols = static_cast<int>(info[2]);
+            if (info.size() < 3)
+            {
+                last_error_ = "unexpected output rank";
+                return false;
+            }
 
-            Postprocess(data, rows, cols, img_w, img_h, out);
+            int dim1 = static_cast<int>(info[1]);
+            int dim2 = static_cast<int>(info[2]);
+
+            // Some Ultralytics exports produce [1, num_anchors, 4+nc] instead
+            // of the expected [1, 4+nc, num_anchors]. The channel dim is much
+            // smaller than the anchor dim (e.g. 84 vs 8400 for COCO @ 640), so
+            // pick the smaller of the two as the channel count and transpose
+            // the data into channel-major layout if needed.
+            int rows, cols;
+            if (dim1 <= dim2)
+            {
+                rows = dim1;
+                cols = dim2;
+                Postprocess(data, rows, cols, img_w, img_h, out);
+            }
+            else
+            {
+                rows = dim2;
+                cols = dim1;
+                std::vector<float> transposed(static_cast<size_t>(rows) * cols);
+                for (int a = 0; a < cols; ++a)
+                    for (int c = 0; c < rows; ++c)
+                        transposed[c * cols + a] = data[a * rows + c];
+                Postprocess(transposed.data(), rows, cols, img_w, img_h, out);
+            }
+
             NMS(out);
             return true;
         }

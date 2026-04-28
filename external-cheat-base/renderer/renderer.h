@@ -2,20 +2,25 @@
 
 #include "../memory/memory.h"
 #include <d3d9.h>
-#include <d3dx9.h>
 
 #include "../math/vector.h"
 
-#define WIDTH 1920
-#define HEIGHT 1080	
-#define WINDOW_W 1920
-#define WINDOW_H 1080
+// Screen dimensions resolved at runtime via GetSystemMetrics so the overlay
+// matches the actual display, not a hardcoded 1080p assumption.
+inline int ScreenWidth()  { return GetSystemMetrics(SM_CXSCREEN); }
+inline int ScreenHeight() { return GetSystemMetrics(SM_CYSCREEN); }
 
 namespace renderer
 {
+	struct Vec2
+	{
+		float x, y;
+		Vec2() = default;
+		Vec2(float x_, float y_) : x(x_), y(y_) {}
+	};
+
 	inline IDirect3D9* pD3D = nullptr;
 	inline IDirect3DDevice9* pDevice = nullptr;
-	inline ID3DXLine* mLine = nullptr;
 
 	inline MSG msg;
 	inline bool running = true;
@@ -28,8 +33,8 @@ namespace renderer
 
 	namespace draw
 	{
-		void line(D3DXVECTOR2 p1, D3DXVECTOR2 p2, D3DCOLOR color);
-		void box(D3DXVECTOR2 tl, D3DXVECTOR2 br, D3DCOLOR color);
+		void line(Vec2 p1, Vec2 p2, D3DCOLOR color);
+		void box(Vec2 tl, Vec2 br, D3DCOLOR color);
 	}
 
 };

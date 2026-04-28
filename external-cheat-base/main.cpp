@@ -145,7 +145,8 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
     _In_ LPSTR lpCmdLine, _In_ int nCmdShow)
 {
     AllocConsole();
-    freopen_s((FILE**)stdout, "CONOUT$", "w", stdout);
+    FILE* fp = nullptr;
+    freopen_s(&fp, "CONOUT$", "w", stdout);
     hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
 
     CONSOLE_CURSOR_INFO ci = { 1, FALSE };
@@ -172,7 +173,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
     int  ui_tick   = 0;
     bool prev_f2   = false;
 
-    while (!GetAsyncKeyState(VK_F9))
+    while (!(GetAsyncKeyState(VK_F9) & 0x8000))
     {
         // Edge-detect F2 so a single press flips the mode once instead of
         // toggling every iteration the key is held.
@@ -208,9 +209,17 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
             PrintStatus();
             ui_tick = 0;
         }
+
+        // YOLO inference takes tens of ms by itself, so it self-paces. Memory
+        // mode is just a few cheap reads per iteration — without a sleep it
+        // pegs a core at 100%.
+        if (!triggerbot::yolo_enabled)
+            Sleep(1);
     }
 
     renderer::destroy();
+    if (memory::gHandle)
+        CloseHandle(memory::gHandle);
     FreeConsole();
     return 0;
 }

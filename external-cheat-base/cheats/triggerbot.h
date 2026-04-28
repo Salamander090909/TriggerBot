@@ -83,6 +83,6 @@ namespace triggerbot
 	void execute_yolo();
 
 	// One-time YOLO model load. Returns false on failure (missing file,
-	// corrupt model, ORT init error). Safe to call only once.
+	// corrupt model, ORT init error). Only call once.
 	bool init_yolo(const wchar_t* model_path);
 }

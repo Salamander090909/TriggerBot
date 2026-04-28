@@ -330,8 +330,16 @@ void triggerbot::execute_yolo()
 
         if (cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2)
         {
-            if (!hit || dist < (hit->x - cx)*(hit->x - cx) + (hit->y - cy)*(hit->y - cy))
+            if (!hit)
+            {
                 hit = &d;
+            }
+            else
+            {
+                float hdx = hit->x - cx, hdy = hit->y - cy;
+                if (dist * dist < hdx * hdx + hdy * hdy)
+                    hit = &d;
+            }
         }
     }
 
